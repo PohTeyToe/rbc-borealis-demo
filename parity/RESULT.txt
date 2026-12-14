@@ -1,0 +1,10 @@
+Parity run, 2026-12-14, Ubuntu, Python 3, PyTorch 2.15.0+cpu.
+Their code: github.com/BorealisAI/uherding at commit 75299cd2acaba2a47d5f5218f2b55c28f308aaf7.
+Inputs: node scripts/export-parity.ts <folder>, then python parity/check_parity.py <uherding clone> <folder>.
+
+MaxHerding, first round: picks IDENTICAL
+UHerding, round 2 (10 labels in hand): picks IDENTICAL | temperature theirs 4.9 ours 4.9 same | radius theirs 0.900492 ours 0.900492 same
+UHerding, round 3 (20 labels in hand): picks IDENTICAL | temperature theirs 1.0 ours 1.0 same | radius theirs 0.896025 ours 0.896024 same
+UHerding, round 4 (30 labels in hand): picks IDENTICAL | temperature theirs 3.4 ours 3.4 same | radius theirs 0.896024 ours 0.896024 same
+UHerding, round 5 (40 labels in hand): picks IDENTICAL | temperature theirs 1.8 ours 1.8 same | radius theirs 0.567953 ours 0.567953 same
+ALL MATCH

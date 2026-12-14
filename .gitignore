@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+.env*
+scratch/
+BRIEF.md
+REVIEW.md
+review/
+*.log
+PRODUCT.md
+.playwright-cli/
