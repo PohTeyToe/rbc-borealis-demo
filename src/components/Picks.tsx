@@ -19,8 +19,8 @@ function Panel({ m, ids, pixels, labels, budget }: { m: Method; ids: number[] | 
       <div className="pick-grid" key={`${m}-${budget}`}>
         {ids
           ? ids.map((id, k) => (
-            <button className="pick" key={id} style={{ ['--k' as string]: k }} title={`label ${k + 1}: a ${labels[id]}`}
-              aria-label={`label ${k + 1}: a ${labels[id]}`} onClick={() => reveal(id)}>
+            <button className="pick" key={id} style={{ ['--k' as string]: k }} title={`label ${k + 1}: ${labels[id] === 8 ? 'an' : 'a'} ${labels[id]}`}
+              aria-label={`label ${k + 1}: ${labels[id] === 8 ? 'an' : 'a'} ${labels[id]}`} onClick={() => reveal(id)}>
               <Digit pixels={pixels} idx={id} />
               {shown.has(id) && <i>{labels[id]}</i>}
             </button>

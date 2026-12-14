@@ -27,7 +27,7 @@ export function BeatIt({ data, results }: { data: Data; results: Results }) {
     : yours < uh ? 'You beat Uncertainty Herding. Nice eye.'
       : yours === uh ? 'Dead even with Uncertainty Herding.'
         : rnd !== null && yours < rnd ? 'Better than random, behind Uncertainty Herding.'
-          : 'Uncertainty Herding wins this one. Try another shelf.';
+          : rnd !== null && yours > rnd ? 'Behind both this time. Try another shelf.' : 'Uncertainty Herding wins this one. Try another shelf.';
 
   return (
     <div className="beat">
