@@ -1,13 +1,14 @@
 // Runs the four selection methods on the shipped data and prints test accuracy per budget.
 // Random and Margin depend on the seed (Margin's first round is random), so they average
 // over seeds; MaxHerding and UHerding have no randomness and run once.
-// Usage: node scripts/experiment.ts [seeds=5] [rounds=20] [step=10]
+// Usage: node scripts/experiment.ts [seeds=3, as on the page] [rounds=20] [step=10]
 import { runActiveLearning, methodOpts, type Method } from '../src/lib/al.ts';
 import { loadData } from './load.ts';
+import { SEEDS } from '../src/lib/config.ts';
 
 const data = loadData();
 
-const [seeds = 5, rounds = 20, step = 10] = process.argv.slice(2).map(Number);
+const [seeds = SEEDS, rounds = 20, step = 10] = process.argv.slice(2).map(Number);
 const methods: Method[] = ['random', 'margin', 'maxherding', 'uherding'];
 const res: Record<string, number[][]> = {};
 for (const m of methods) {

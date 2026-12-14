@@ -24,18 +24,18 @@ export function UnderHood({ results, ms }: { results: Results; ms: number | null
   const uh = results[key('uherding')] ?? [];
   return (
     <div className="hood">
-      <details open>
+      <details>
         <summary>What's real and what's made up</summary>
         <ul>
-          <li><b>Real:</b> the picking method, ported from RBC Borealis's code for <a href="https://arxiv.org/abs/2412.20644">Uncertainty Herding</a> (Bae, Sutherland and Oliveira, ICLR 2025) with the settings its README runs. The digits are real handwriting from <a href="https://yann.lecun.com/exdb/mnist/">MNIST</a>: 2,000 from its training set are the pile to label, 1,000 from its test set are the new digits every reader is scored on.</li>
-          <li><b>Computed here:</b> every count on this page. Your browser ran all {METHODS.length} pickers, 10 to 200 labels, on load{ms ? ` (${(ms / 1000).toFixed(1)} s on this device)` : ''}. Random and Most unsure first are averaged over 3 draws; the cheque and the picks show the first draw.</li>
+          <li><b>Real:</b> the picking method, ported from RBC Borealis's code for <a href="https://arxiv.org/abs/2412.20644">Uncertainty Herding</a> (Bae, Sutherland and Oliveira, ICLR 2025) with the settings its README runs. The digits are real handwriting from <a href="http://yann.lecun.com/exdb/mnist/">MNIST</a>: 2,000 from its training set are the pile to label, 1,000 from its test set are the new digits every reader is scored on.</li>
+          <li><b>Computed here:</b> every score and every pick on this page. Your browser ran all {METHODS.length} pickers, 10 to 200 labels, on load{ms ? ` (${(ms / 1000).toFixed(1)} s on this device)` : ''}. Random and Most unsure first are averaged over 3 draws in the counts and the chart; the cheque's reads, the picks, the red digits and the drawing pad use the first draw.</li>
           <li><b>Made up:</b> the cheque, payee and bank. This isn't RBC data, and RBC Borealis didn't ask for this demo and isn't involved.</li>
           <li><b>Smaller than the paper:</b> the paper reads features from a self-supervised network (SimCLR) and runs on sets like CIFAR-10. Here the features are the top 50 PCA directions of the pixels (83% of the variance), and the reader is a linear classifier, so the counts are this setup's, not the paper's.</li>
         </ul>
       </details>
       <details>
-        <summary>Same picks as Borealis's own code</summary>
-        <p>I ran their <code>herding.py</code> and <code>uherding.py</code> (commit 75299cd, PyTorch on CPU) on the inputs this page uses: Spread out's first 10 picks, then Uncertainty Herding's next 40. All 50 picks came out identical, with the same temperature each round and the same radius to five decimals. <a href="https://github.com/PohTeyToe/rbc-borealis-demo/blob/main/parity/RESULT.txt">Result</a>, <a href="https://github.com/PohTeyToe/rbc-borealis-demo/blob/main/parity/check_parity.py">script</a>.</p>
+        <summary>Same first 50 picks as Borealis's own code</summary>
+        <p>I ran their <code>herding.py</code> and <code>uherding.py</code> (commit 75299cd, PyTorch on CPU) on the inputs this page uses: Spread out's first 10 picks, then Uncertainty Herding's next 40. All 50 picks came out identical, with the same temperature each round and the same radius to five decimals. Their classifier is swapped for one that hands back this page's reader scores, and the candidates go in a fixed order (their code shuffles them by default, which only matters on an exact tie), so this checks the picking and the temperature search, not their training. <a href="https://github.com/PohTeyToe/rbc-borealis-demo/blob/main/parity/RESULT.txt">Result</a>, <a href="https://github.com/PohTeyToe/rbc-borealis-demo/blob/main/parity/check_parity.py">script</a>.</p>
         <p>Their loop builds a 2,000 by 2,000 matrix for every pick. The port keeps one row of coverage and only rescores the leader, since a digit's score can only fall as coverage grows. Same picks (<a href="https://github.com/PohTeyToe/rbc-borealis-demo/blob/main/scripts/check-greedy.ts">test</a>), fast enough for a phone.</p>
         <div className="code2">
           <pre>{PY}</pre>
@@ -50,7 +50,7 @@ export function UnderHood({ results, ms }: { results: Results; ms: number | null
         <p className="small">With no labels yet, Uncertainty Herding has no uncertainty to weigh, so its first 10 picks are Spread out's (as in their code). After that, each round it trains the reader, scales its confidence by a temperature fitted on 30% of the labels, and sets the kernel radius to the closest pair of labelled digits.</p>
         <div className="rounds">
           {uh.map((r, i) => (
-            <span key={i} className="round-chip"><b>{(i + 1) * 10}</b> temp {r.temp.toFixed(1)} · radius {r.delta.toFixed(2)}</span>
+            <span key={i} className="round-chip"><b>{(i + 1) * 10}</b> {i === 0 ? 'no labels yet · radius 1.00' : `temp ${r.temp.toFixed(1)} · radius ${r.delta.toFixed(2)}`}</span>
           ))}
         </div>
       </details>

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Method } from './lib/al.ts';
-import { mulberry32 } from './lib/al.ts';
-import { BUDGETS, METHODS, ROUNDS, SEEDS, misreads, modelAt, roundsDone, useReads, useRun } from './useRun.ts';
+import { BUDGETS, METHODS, ROUNDS, SEEDED, SEEDS, misreads, modelAt, roundsDone, useReads, useRun } from './useRun.ts';
 import { COLORS, NAMES } from './names.ts';
 import { Cheque } from './components/Cheque.tsx';
 import { Race } from './components/Race.tsx';
@@ -15,15 +14,18 @@ const HEADLINE_ROUND = 9; // 100 labels
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOTAL = ROUNDS * (2 + 2 * SEEDS);
 
-function chequeDigits(labels: Uint8Array, n: number): number[] {
-  const rand = mulberry32(1000 + n);
-  const byDigit: number[][] = Array.from({ length: 10 }, () => []);
-  labels.forEach((y, i) => byDigit[y].push(i));
-  return Array.from({ length: 6 }, (_, k) => {
-    const d = k === 0 ? 1 + Math.floor(rand() * 9) : Math.floor(rand() * 10);
-    const list = byDigit[d];
-    return list[Math.floor(rand() * list.length)];
-  });
+// The cheque stack: the 1,000 test digits in order, six to a cheque (166 cheques).
+const CHEQUES = 166;
+const chequeDigits = (n: number) => Array.from({ length: 6 }, (_, k) => ((n - 1) % CHEQUES) * 6 + k);
+function chequesRight(reads: Uint8Array | null, labels: Uint8Array): number | null {
+  if (!reads) return null;
+  let ok = 0;
+  for (let c = 0; c < CHEQUES; c++) {
+    let all = true;
+    for (let k = 0; k < 6; k++) if (reads[c * 6 + k] !== labels[c * 6 + k]) { all = false; break; }
+    if (all) ok++;
+  }
+  return ok;
 }
 
 export default function App() {
@@ -57,17 +59,38 @@ export default function App() {
   const r = budget / 10 - 1;
   const modelA = modelAt(results, method, r), modelB = modelAt(results, other, r);
   const readsA = useReads(data, modelA), readsB = useReads(data, modelB);
-  const ids = useMemo(() => (data ? chequeDigits(data.testLabels, chequeNo) : []), [data, chequeNo]);
+  const ids = useMemo(() => chequeDigits(chequeNo), [chequeNo]);
 
   const uh100 = misreads(results, 'uherding', HEADLINE_ROUND), rnd100 = misreads(results, 'random', HEADLINE_ROUND);
   const diff = uh100 !== null && rnd100 !== null ? rnd100 - uh100 : null;
   const progress = Object.values(results).reduce((s, x) => s + x.length, 0);
 
   const pickMethod = (m: Method) => setMethod(m);
+  // what the chart shows, worked out from the run rather than written in advance
+  const raceNote = useMemo(() => {
+    const ties: number[] = [];
+    let marginPassesRandom: number | null = null, marginCatches = false;
+    BUDGETS.forEach((b, i) => {
+      const uh = misreads(results, 'uherding', i), sp = misreads(results, 'maxherding', i);
+      const mg = misreads(results, 'margin', i), rn = misreads(results, 'random', i);
+      if (i > 0 && uh !== null && sp !== null && sp <= uh) ties.push(b); // at 10 they make the same picks
+      if (mg !== null && rn !== null && mg < rn && marginPassesRandom === null) marginPassesRandom = b;
+      if (mg !== null && uh !== null && sp !== null && mg <= Math.min(uh, sp)) marginCatches = true;
+    });
+    if (!done) return `Bands: the spread of the ${SEEDS} draws. Still running…`;
+    const tieText = ties.length ? `Spread out ties or beats Uncertainty Herding at ${ties.join(' and ')} labels.` : 'Uncertainty Herding leads Spread out at every count.';
+    const mgText = marginCatches
+      ? 'Most unsure first catches the herding methods within 200 labels.'
+      : `Most unsure first trails Random${marginPassesRandom ? ` until ${marginPassesRandom} labels` : ''} and never catches the herding methods here. The paper's point: unsure-first picking can lose to random when labels are few, spread-out picking falls behind as labels grow, and Uncertainty Herding holds up at both. This pile of 2,000 shows the first part.`;
+    return `${tieText} ${mgText} Bands: the spread of the ${SEEDS} draws.`;
+  }, [results, done]);
   const pickBudget = (b: number) => { setFollow(false); setBudget(b); };
   const testIds = useMemo(() => (data ? Array.from({ length: data.testLabels.length }, (_, i) => i) : []), [data]);
   const tint = useMemo(() => (readsA && data ? (i: number) => (readsA[i] !== data.testLabels[i] ? '#ffd9d4' : null) : undefined), [readsA, data]);
   const wrongA = misreads(results, method, r), wrongB = misreads(results, other, r);
+  const avgNote = (m: Method) => (SEEDED.includes(m) ? `average of ${SEEDS} draws` : undefined);
+  // the wall shows one reader, so it counts that reader's own misreads
+  const wallWrong = readsA && data ? readsA.reduce((s, y, i) => s + (y !== data.testLabels[i] ? 1 : 0), 0) : null;
 
   return (
     <div className={paused ? 'page paused' : 'page'}>
@@ -87,11 +110,13 @@ export default function App() {
               With 100 labels, Uncertainty Herding misreads{' '}
               <span className="num">{diff === null ? '…' : Math.abs(diff)}</span> {diff !== null && diff < 0 ? 'more' : 'fewer'} digits
             </h1>
-            <p className="sub">out of 1,000 new handwritten digits, than labelling at random</p>
+            <p className="sub">on 1,000 new handwritten digits, compared with labelling at random</p>
+            <p className="caveat">MNIST digits and a small linear reader, run in your browser. This setup's counts, not the paper's. <a href="#hood">How it works</a></p>
 
             <div className="controls">
               <label className="slider">
                 <span>Digits a person labels <b>{budget}</b></span>
+                <span className="live">{wrongA !== null && wrongB !== null ? `At ${budget}: ${NAMES[method]} misreads ${Math.abs(wrongB - wrongA)} ${wrongA <= wrongB ? 'fewer' : 'more'} than ${NAMES[other]}` : 'computing…'}</span>
                 <input type="range" min={10} max={200} step={10} value={budget} onChange={(e) => pickBudget(+e.target.value)} />
               </label>
               <div className="chips" role="radiogroup" aria-label="How to pick which digits get labelled">
@@ -108,10 +133,10 @@ export default function App() {
           {data ? (
             <Cheque
               pixels={data.testPixels} labels={data.testLabels} ids={ids} scanKey={`${method}-${budget}-${chequeNo}`}
-              onNext={() => setChequeNo((n) => n + 1)} number={chequeNo}
+              onNext={() => setChequeNo((n) => n + 1)} number={((chequeNo - 1) % CHEQUES) + 1} total={CHEQUES} paused={paused}
               rows={[
-                { name: NAMES[method], color: COLORS[method], reads: readsA, wrong: wrongA },
-                { name: NAMES[other], color: COLORS[other], reads: readsB, wrong: wrongB },
+                { name: NAMES[method], color: COLORS[method], reads: readsA, wrong: wrongA, note: avgNote(method), right: chequesRight(readsA, data.testLabels) },
+                { name: NAMES[other], color: COLORS[other], reads: readsB, wrong: wrongB, note: avgNote(other), right: chequesRight(readsB, data.testLabels) },
               ]}
             />
           ) : <div className="cheque-wrap skeleton" />}
@@ -121,7 +146,7 @@ export default function App() {
           <h2>The race to read well</h2>
           <p className="lede">Each line is one way of choosing what a person labels. Lower is better. Drag across the chart to change the count.</p>
           <Race results={results} budget={budget} method={method} onPick={pickMethod} onBudget={pickBudget} />
-          <p className="small">Most unsure first and Random are averaged over {SEEDS} draws each. The other two have no randomness.</p>
+          <p className="small">{raceNote}</p>
         </section>
 
         {data && (
@@ -135,8 +160,8 @@ export default function App() {
         {data && (
           <section>
             <h2>Every misread, in red</h2>
-            <p className="lede">All 1,000 new digits, read by {NAMES[method]}'s reader after {budget} labels: <b>{wrongA ?? '…'}</b> misread.</p>
-            <div className="wall"><DigitWall pixels={data.testPixels} ids={testIds} cols={40} cell={28} tint={tint} label={`The 1,000 test digits with ${wrongA ?? 'some'} misreads marked red`} /></div>
+            <p className="lede">All 1,000 new digits, read by {NAMES[method]}'s reader after {budget} labels: <b>{wallWrong ?? '…'}</b> misread.{SEEDED.includes(method) && <small> This is the first of the {SEEDS} draws.</small>}</p>
+            <div className="wall"><DigitWall pixels={data.testPixels} ids={testIds} cols={40} cell={28} tint={tint} label={`The 1,000 test digits with ${wallWrong ?? 'some'} misreads marked red`} /></div>
           </section>
         )}
 
@@ -156,7 +181,7 @@ export default function App() {
           </section>
         )}
 
-        <section>
+        <section id="hood">
           <h2>Under the hood</h2>
           <UnderHood results={results} ms={done} />
         </section>
@@ -164,7 +189,6 @@ export default function App() {
 
       <footer>
         <p>Built by <a href="https://github.com/PohTeyToe">Abdallah Safi</a> on RBC Borealis's open-source code. RBC Borealis didn't ask for this and isn't involved. <a href="https://github.com/PohTeyToe/rbc-borealis-demo">Source</a></p>
-        <p className="small muted">Budgets {BUDGETS[0]} to {BUDGETS[BUDGETS.length - 1]} in steps of 10.</p>
       </footer>
     </div>
   );

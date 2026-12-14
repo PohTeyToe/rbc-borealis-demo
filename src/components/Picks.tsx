@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import type { Method } from '../lib/al.ts';
 import { key, type Results } from '../useRun.ts';
 import { COLORS, NAMES, SAY } from '../names.ts';
 import { Digit } from './Digit.tsx';
 
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const WORDS = ['zeros', 'ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'sevens', 'eights', 'nines'];
 
 function Panel({ m, ids, pixels, labels, budget }: { m: Method; ids: number[] | null; pixels: Uint8Array; labels: Uint8Array; budget: number }) {
+  const [shown, setShown] = useState<Set<number>>(new Set());
+  const reveal = (id: number) => setShown((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const counts = new Array(10).fill(0);
   ids?.forEach((i) => counts[labels[i]]++);
   const max = Math.max(1, ...counts);
@@ -16,9 +19,11 @@ function Panel({ m, ids, pixels, labels, budget }: { m: Method; ids: number[] | 
       <div className="pick-grid" key={`${m}-${budget}`}>
         {ids
           ? ids.map((id, k) => (
-            <span className="pick" key={id} style={{ ['--k' as string]: k }} title={`label ${k + 1}: a ${labels[id]}`}>
+            <button className="pick" key={id} style={{ ['--k' as string]: k }} title={`label ${k + 1}: a ${labels[id]}`}
+              aria-label={`label ${k + 1}: a ${labels[id]}`} onClick={() => reveal(id)}>
               <Digit pixels={pixels} idx={id} />
-            </span>
+              {shown.has(id) && <i>{labels[id]}</i>}
+            </button>
           ))
           : <span className="muted">picking…</span>}
       </div>
@@ -31,7 +36,7 @@ function Panel({ m, ids, pixels, labels, budget }: { m: Method; ids: number[] | 
           </div>
         ))}
       </div>
-      {ids && <p className="small">Most labels went to {WORDS[most]}s ({counts[most]}), fewest to {WORDS[least]}s ({counts[least]}).</p>}
+      {ids && <p className="small">Most labels went to {WORDS[most]} ({counts[most]}), fewest to {WORDS[least]} ({counts[least]}).</p>}
     </figure>
   );
 }

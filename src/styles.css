@@ -204,3 +204,21 @@ footer { max-width: 1120px; margin: 40px auto 0; padding: 24px 20px 40px; border
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* review round 1 */
+.caveat { margin: -14px 0 22px; font-size: 0.78rem; color: var(--ink-2); }
+.slider .live { font-size: 0.85rem; font-weight: 500; color: var(--ink-2); }
+.tally { grid-column: 2 / 4; font-size: 0.78rem; color: var(--ink-2); margin-top: 4px; }
+.tally b { color: var(--ink); font-size: 0.95rem; }
+.pick { position: relative; border: 0; padding: 0; }
+.pick i { position: absolute; top: 0; right: 1px; font-style: normal; font-size: 0.62rem; font-weight: 800; color: var(--blue); background: #fff; border-radius: 3px; padding: 0 2px; line-height: 1.2; }
+.cell.on { border-color: var(--blue); background: #eaf3ff; box-shadow: 0 0 0 3px rgba(0, 93, 170, 0.14); }
+.cell i { color: var(--blue); }
+.score li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.score li span.dot { margin: 0; }
+.score b { margin-left: 0; }
+.cheque-count { white-space: nowrap; }
+@media (max-width: 860px) {
+  .beat-side { position: sticky; bottom: 10px; box-shadow: 0 10px 30px -12px rgba(16, 36, 74, 0.35); }
+}
+@media (max-width: 520px) { .race .tick, .race .axis { font-size: 14px; } .race { padding: 12px 8px; } }

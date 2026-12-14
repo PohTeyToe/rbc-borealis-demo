@@ -42,14 +42,18 @@ async function main() {
   add('maxherding', 1);
   for (let s = 1; s <= SEEDS; s++) add('margin', s);
 
-  for (let r = 0; r < ROUNDS; r++) {
-    for (const run of runs) {
-      const t = performance.now();
-      const { value } = run.it.next();
-      post({ type: 'round', method: run.method, seed: run.seed, round: r, result: value as Round, ms: performance.now() - t });
-      await new Promise((ok) => setTimeout(ok, 0)); // let messages flow
-    }
-  }
+  // the headline pair (Uncertainty Herding and the random draws) reaches 100 labels first
+  const next = [0, 0, 0, 0, 0, 0, 0, 0];
+  const step = async (k: number) => {
+    const run = runs[k];
+    const t = performance.now();
+    const { value } = run.it.next();
+    post({ type: 'round', method: run.method, seed: run.seed, round: next[k]++, result: value as Round, ms: performance.now() - t });
+    await new Promise((ok) => setTimeout(ok, 0)); // let messages flow
+  };
+  const headline = runs.map((r, k) => (r.method === 'uherding' || r.method === 'random' ? k : -1)).filter((k) => k >= 0);
+  for (let r = 0; r < 10; r++) for (const k of headline) await step(k);
+  for (let r = 0; r < ROUNDS; r++) for (let k = 0; k < runs.length; k++) if (next[k] === r) await step(k);
   post({ type: 'done', ms: performance.now() - t0 });
 }
 

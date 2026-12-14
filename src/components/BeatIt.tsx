@@ -50,7 +50,7 @@ export function BeatIt({ data, results }: { data: Data; results: Results }) {
         ) : (
           <>
             <ul className="score">
-              <li style={{ ['--c' as string]: '#c8102e' }}><span className="dot" />Your {PICK}<b>{yours}</b></li>
+              <li style={{ ['--c' as string]: '#d9a400' }}><span className="dot" />Your {PICK}<b>{yours}</b></li>
               <li style={{ ['--c' as string]: COLORS.uherding }}><span className="dot" />Uncertainty Herding's {PICK}<b>{uh ?? '…'}</b></li>
               <li style={{ ['--c' as string]: COLORS.random }}><span className="dot" />Random {PICK}<b>{rnd ?? '…'}</b></li>
             </ul>
@@ -60,7 +60,7 @@ export function BeatIt({ data, results }: { data: Data; results: Results }) {
             <button className="link-btn" onClick={() => reset(true)}>New shelf</button>
           </>
         )}
-        <p className="small muted">You pick from these {SHELF}. The pickers chose from all 2,000, with no labels yet.</p>
+        <p className="small muted">You pick from these {SHELF}. The pickers chose from all 2,000. With no labels yet, Uncertainty Herding has no doubts to weigh, so its first {PICK} are Spread out's.</p>
       </div>
     </div>
   );

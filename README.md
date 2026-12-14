@@ -22,14 +22,16 @@ Built by Abdallah Safi as a personal project. RBC Borealis didn't ask for it and
   classes (commit 75299cd, PyTorch on CPU) on the inputs from `scripts/export-parity.ts`.
   MaxHerding's first 10 picks and UHerding's next 40 (rounds 2 to 5) came out identical, with
   the same temperature each round and the same radius to five decimals. Output in
-  `parity/RESULT.txt`. Their classifier is replaced by a stand-in that returns this port's
+  `parity/RESULT.txt`. Candidates go in a fixed order (`permute=False`; their default shuffles
+  them, which only changes a pick on an exact tie). Their classifier is replaced by a stand-in that returns this port's
   logits, so the check covers selection and temperature search, not their network training.
 - **The digits.** MNIST (LeCun, Cortes and Burges, CC BY-SA 3.0): 2,000 images from the
   training set are the unlabelled pile, 1,000 from the test set are what every reader is scored
   on. `scripts/prep-data.ts` picks them with a fixed seed.
-- **Every number on the page** is computed in the visitor's browser on load (a Web Worker runs
+- **Every score and every pick on the page** is computed in the visitor's browser on load (a Web Worker runs
   all four pickers from 10 to 200 labels). Random and Margin are averaged over 3 draws; the
-  herding methods have no randomness. `npm run experiment` prints the same table in Node.
+  herding methods have no randomness. `npm run experiment` prints the same table in Node (3 draws, as on the page). The 83%
+  PCA variance figure comes from `scripts/prep-data.ts` (`public/data/meta.json`).
 
 ## What's made up or smaller than the paper
 

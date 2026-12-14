@@ -6,6 +6,7 @@ export interface ReaderRow {
   reads: Uint8Array | null; // the reader's call for every test digit
   wrong: number | null; // misread out of 1,000
   note?: string;
+  right?: number | null; // cheques in the stack read fully right
 }
 
 const today = new Date().toISOString().slice(0, 10);
@@ -16,8 +17,8 @@ function amount<T>(chars: T[]): (T | string)[] {
   return [a, ',', b, c, d, '.', e, f];
 }
 
-export function Cheque({ pixels, labels, ids, rows, scanKey, onNext, number }: {
-  pixels: Uint8Array; labels: Uint8Array; ids: number[]; rows: ReaderRow[]; scanKey: string; onNext: () => void; number: number;
+export function Cheque({ pixels, labels, ids, rows, scanKey, onNext, number, total, paused }: {
+  pixels: Uint8Array; labels: Uint8Array; ids: number[]; rows: ReaderRow[]; scanKey: string; onNext: () => void; number: number; total: number; paused: boolean;
 }) {
   const truth = ids.map((i) => labels[i]);
   return (
@@ -64,13 +65,14 @@ export function Cheque({ pixels, labels, ids, rows, scanKey, onNext, number }: {
                   : <span className="muted">learning…</span>}
                 {read && <span className={allRight ? 'tick' : 'cross'} aria-hidden>{allRight ? '✓' : '✗'}</span>}
               </span>
-              <span className="count">{r.wrong ?? '…'} <small>misread per 1,000</small>{r.note && <small className="note"> {r.note}</small>}</span>
+              <span className="count">{r.wrong ?? '…'} <small>misread per 1,000</small>{r.note && <small className="note">{r.note}</small>}</span>
+              {r.right != null && <span className="tally"><b>{r.right}</b> of {total} cheques read fully right</span>}
             </li>
           );
         })}
       </ul>
       <button className="link-btn" onClick={onNext}>Next cheque →</button>
-      <span className="cheque-count">cheque {number} · a new one every few seconds</span>
+      <span className="cheque-count">cheque {number} of {total}{paused ? '' : ' · next one in a few seconds'}</span>
     </div>
   );
 }
