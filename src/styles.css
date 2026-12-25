@@ -24,7 +24,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--blue)); margin-right: 7px; flex: none; }
 
 .page { min-height: 100vh; }
-.paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+/* Pause stops what moves by itself. Entrances play once and start at opacity 0, so freezing them would hide new cheques and digits. */
+.paused .skeleton { animation-play-state: paused; }
 
 /* top bar */
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 20px;
